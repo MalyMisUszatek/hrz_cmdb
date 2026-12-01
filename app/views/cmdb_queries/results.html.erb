@@ -26,7 +26,7 @@
           %>
           <th>
             <%= link_to(
-              (l("hrz_cmdb.fields.#{col}", default: col) + icon).html_safe,
+              "#{h(query_column_label(col))}#{icon}".html_safe,
               results_cmdb_query_path(@query, sort: col, direction: new_dir, page: 1)
             ) %>
           </th>

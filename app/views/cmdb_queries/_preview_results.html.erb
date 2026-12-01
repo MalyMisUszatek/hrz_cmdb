@@ -7,15 +7,7 @@
     <thead>
       <tr>
         <% query.columns_data.each do |col| %>
-          <th>
-            <% if col.start_with?('cf_') %>
-              <% bkey = col.sub('cf_','') %>
-              <% fd = HrzcmCiCustomFieldDef.find_by(b_key: bkey) %>
-              <%= fd ? "#{fd.b_name} [CF]" : col %>
-            <% else %>
-              <%= l("hrz_cmdb.fields.\#{col}", default: col) %>
-            <% end %>
-          </th>
+          <th><%= query_column_label(col) %></th>
         <% end %>
       </tr>
     </thead>
@@ -23,16 +15,7 @@
       <% entries.each do |record| %>
         <tr>
           <% query.columns_data.each do |col| %>
-            <td>
-              <% if col.start_with?('cf_') %>
-                <% bkey = col.sub('cf_','') %>
-                <% fd = HrzcmCiCustomFieldDef.find_by(b_key: bkey) %>
-                <% cfv = fd ? HrzcmCiCustomFieldValue.find_by(j_ci_id: record.id, j_field_def_id: fd.id) : nil %>
-                <%= cfv&.display_value.to_s %>
-              <% else %>
-                <%= format_query_result_value(record, col) %>
-              <% end %>
-            </td>
+            <td><%= format_query_result_value(record, col) %></td>
           <% end %>
         </tr>
       <% end %>

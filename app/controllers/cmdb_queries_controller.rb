@@ -68,6 +68,10 @@ class CmdbQueriesController < ApplicationController
   end
 
   def results
+    if params[:sort].present? && @query.valid_field?(params[:sort])
+      @query.sort_column    = params[:sort]
+      @query.sort_direction = params[:direction] == 'desc' ? 'desc' : 'asc'
+    end
     @per_page    = per_page_option
     scope        = @query.results_scope
     @entry_count = scope.count
@@ -82,6 +86,10 @@ class CmdbQueriesController < ApplicationController
 
 
   def load_query_results
+    if params[:sort].present? && @active_query.valid_field?(params[:sort])
+      @active_query.sort_column    = params[:sort]
+      @active_query.sort_direction = params[:direction] == 'desc' ? 'desc' : 'asc'
+    end
     @per_page    = per_page_option
     scope        = @active_query.results_scope
     @entry_count = scope.count
@@ -91,6 +99,22 @@ class CmdbQueriesController < ApplicationController
 
   def cf_columns
     ci_class_id = params[:ci_class_id].presence
+    if params[:with_base].present?
+      ci_class = ci_class_id ? HrzcmCiClass.find_by(id: ci_class_id) : nil
+      defs = ci_class ? ci_class.inherited_custom_field_defs.to_a : HrzcmCiCustomFieldDef.all.to_a
+      cf = defs.uniq(&:b_key).map do |fd|
+        lbl = cf_def_label(fd)
+        lbl = "#{lbl} (#{HrzcmCiClass.find_by(id: fd.j_ci_class_id)&.b_name_abbr})" unless ci_class
+        { key: "#{HrzcmQuery::CF_PREFIX}#{fd.b_key}", label: lbl }
+      end
+      hide = []
+      if ci_class
+        hide << 'b_producer'   if ci_class.respond_to?(:show_bproducer)  && ci_class.show_bproducer == false
+        hide << 'b_model'      if ci_class.respond_to?(:show_bmodel)     && ci_class.show_bmodel == false
+        hide << 'b_tag_serial' if ci_class.respond_to?(:show_btagserial) && ci_class.show_btagserial == false
+      end
+      return render json: { cf: cf, hide: hide, class_selected: ci_class.present? }
+    end
     cols = HrzcmQuery.cf_columns_for(ci_class_id).map do |col_key, label, _cid, _fid|
       { key: col_key, label: label }
     end
@@ -144,7 +168,7 @@ class CmdbQueriesController < ApplicationController
     cols = @query.columns_data
 
     csv_str = CSV.generate(encoding: 'UTF-8') do |csv|
-      csv << cols.map { |c| l("hrz_cmdb.fields.#{c}", default: c) }
+      csv << cols.map { |c| query_column_label(c) }
       scope.each do |rec|
         csv << cols.map { |c| format_query_cell(rec, c) }
       end
@@ -157,6 +181,11 @@ class CmdbQueriesController < ApplicationController
   end
 
   def format_query_cell(record, column)
+    if column.to_s.start_with?('cf_')
+      fd = HrzcmCiCustomFieldDef.find_by(b_key: column.to_s.sub('cf_', ''))
+      return '' unless fd
+      return HrzcmCiCustomFieldValue.find_by(j_ci_id: record.id, j_field_def_id: fd.id)&.display_value.to_s
+    end
     val = record.respond_to?(column) ? record.send(column) : nil
     case column
     when 'j_ci_class_id'    then HrzcmCiClass.find_by(id: val)&.b_name_full.to_s

@@ -185,7 +185,14 @@ class HrzcmQuery < ActiveRecord::Base
   def apply_sort(scope)
     col = sort_column.presence
     dir = sort_direction.to_s == 'desc' ? 'DESC' : 'ASC'
-    valid_field?(col) ? scope.order("#{col} #{dir}") : scope.order('created_on DESC')
+    if col.to_s.start_with?(CF_PREFIX)
+      fd = HrzcmCiCustomFieldDef.find_by(b_key: col.to_s.sub(CF_PREFIX, ''))
+      return scope.order('created_on DESC') unless fd
+      return scope.joins("LEFT JOIN hrzcm_ci_custom_field_values cfsort ON cfsort.j_ci_id = hrzcm_ci.id AND cfsort.j_field_def_id = #{fd.id.to_i}")
+                  .order(Arel.sql("cfsort.value #{dir}"))
+    end
+    return scope.order('created_on DESC') if VIRTUAL_FIELDS.include?(col.to_s) || !valid_field?(col)
+    scope.order("#{col} #{dir}")
   end
 
   def valid_field?(field)

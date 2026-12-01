@@ -34,9 +34,9 @@
                 <%= link_to sprite_icon('edit'), edit_cmdb_query_path(@active_query),
                     class: 'icon-only', title: l(:button_edit) %>
               <% end %>
-              <%= link_to sprite_icon('export'),
+              <%= link_to 'CSV',
                   results_cmdb_query_path(@active_query, format: :csv),
-                  class: 'icon-only', title: 'Export CSV' %>
+                  class: 'icon icon-download cmdb-csv-btn', title: 'Export CSV' %>
             <% end %>
             <%= link_to sprite_icon('add'), new_cmdb_query_path,
                 class: 'icon-only', title: l('hrz_cmdb.queries.new') %>
@@ -58,7 +58,7 @@
                     <tr>
                       <td><%= l("hrz_cmdb.fields.#{f['field']}", default: f['field']) %></td>
                       <td><code><%= f['operator'] %></code></td>
-                      <td><%= f['value'] %></td>
+                      <td><%= query_filter_value_label(f) %></td>
                     </tr>
                   <% end %>
                 </tbody>
@@ -77,6 +77,11 @@
           <div class="cmdb-results-meta">
             <strong><%= l("hrz_cmdb.queries.entity_#{@active_query.entity_type}") %></strong>
             &mdash; <%= "#{@entry_count} wyników" %>
+            &nbsp;|&nbsp;
+            <%= link_to 'Export CSV',
+                results_cmdb_query_path(@active_query, format: :csv,
+                                        sort: params[:sort], direction: params[:direction]),
+                class: 'icon icon-download', id: 'cmdb-export-csv-link' %>
             <% if @active_query.description.present? %>
               <span class="cmdb-query-desc"> &mdash; <%= @active_query.description %></span>
             <% end %>
@@ -92,7 +97,7 @@
                     %>
                     <th>
                       <%= link_to(
-                        (l("hrz_cmdb.fields.#{col}", default: col) + icon).html_safe,
+                        "#{h(query_column_label(col))}#{icon}".html_safe,
                         cmdb_queries_path(query_id: @active_query.id, sort: col,
                                           direction: new_dir, page: 1)
                       ) %>
@@ -158,6 +163,7 @@ $(document).ready(function() {
       tikiBaseUrl: '<%= Setting.plugin_hrz_cmdb['tiki_base_url'].to_s.html_safe %>'
     });
   }
+  $('#cmdb-panel-toggle a').on('click', function(e) { e.stopPropagation(); });
   $('#cmdb-panel-toggle').on('click', function() {
     $('#cmdb-panel-body').slideToggle(200);
     var ch = $('#panel-chevron');

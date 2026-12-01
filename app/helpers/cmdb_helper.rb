@@ -119,6 +119,38 @@ module CmdbHelper
     end
   end
 
+  # EN/PL label for a custom field definition (EN default for non-PL locales)
+  def cf_def_label(fd)
+    en = fd.respond_to?(:b_name_en) ? fd.b_name_en.to_s : ''
+    return fd.b_name.to_s if I18n.locale.to_s == 'pl'
+    en.present? ? en : fd.b_name.to_s
+  end
+
+  # Human-readable value of a query filter (FK ids -> names)
+  def query_filter_value_label(f)
+    field = f['field'].to_s
+    value = f['value'].to_s
+    return value if value.blank?
+    name =
+      case field
+      when 'j_ci_class_id', 'j_subclass_of_id' then HrzcmCiClass.find_by(id: value)&.b_name_full
+      when 'j_location_id', 'j_part_of1_id'    then HrzcmLocation.find_by(id: value)&.b_name_full
+      when 'j_status_id'                       then HrzcmLifecycleStatus.find_by(id: value)&.b_name_full
+      when 'j_type_id'                         then HrzcmLocatHier.find_by(id: value)&.b_name_abbr
+      end
+    name.presence || value
+  end
+
+  # Column label used in results table, preview and CSV
+  def query_column_label(col)
+    col = col.to_s
+    if col.start_with?('cf_')
+      fd = HrzcmCiCustomFieldDef.find_by(b_key: col.sub('cf_', ''))
+      return fd ? cf_def_label(fd) : col
+    end
+    l("hrz_cmdb.fields.#{col}", default: col)
+  end
+
   # Checks if an entity type is visible for current user in given context
   # @param entity_type [String] e.g. 'ci'
   # @param context     [String] 'list' or 'detail'
