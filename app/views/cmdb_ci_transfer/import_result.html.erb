@@ -1,0 +1,23 @@
+<% html_title(tx('Import result', 'Wynik importu')) %>
+<%= stylesheet_link_tag 'cmdb_theme', plugin: 'hrz_cmdb', cache: false %>
+<%= stylesheet_link_tag 'hrz_cmdb', plugin: 'hrz_cmdb', cache: false %>
+<%= stylesheet_link_tag 'cmdb_layout_patch', plugin: 'hrz_cmdb', cache: false %>
+<%= render partial: 'cmdb/cmdb_tabs' %>
+
+<h2><%= tx('Import result', 'Wynik importu') %>: <%= @ci_class.to_s %></h2>
+<div class="box">
+  <ul>
+    <li><%= tx('Created', 'Utworzono') %>: <strong><%= @stats[:created] %></strong></li>
+    <li><%= tx('Updated', 'Zaktualizowano') %>: <strong><%= @stats[:updated] %></strong></li>
+    <li><%= tx('Unchanged', 'Bez zmian') %>: <strong><%= @stats[:unchanged] %></strong></li>
+    <li><%= tx('Skipped (errors)', 'Pominięto (błędy)') %>: <strong><%= @stats[:skipped] %></strong></li>
+  </ul>
+</div>
+<p>
+  <% if @has_report %>
+    <%= link_to tx('Download the error report (XLSX)', 'Pobierz raport błędów (XLSX)'),
+                ci_class_transfer_import_errors_path(ci_class_id: @ci_class.id, token: @token), class: 'icon icon-download' %>
+    &nbsp;
+  <% end %>
+  <%= link_to tx('Back to CMDB', 'Wróć do CMDB'), '/cmdb', class: 'button' %>
+</p>

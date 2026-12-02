@@ -126,3 +126,26 @@
     </details>
   <% end %>
 </div>
+
+<%# --- CI import / export (XLSX) for this class --- %>
+<% cmdb_pl = I18n.locale.to_s == 'pl'
+   cmdb_can_edit = HrzCmdb::PermissionHelper.user_has_permission?(User.current, 'edit_cmdb')
+   cmdb_can_view = cmdb_can_edit ||
+                   HrzCmdb::PermissionHelper.user_has_permission?(User.current, 'view_cmdb') ||
+                   HrzCmdb::PermissionHelper.user_has_permission?(User.current, 'edit_basic_data') %>
+<% if cmdb_can_view %>
+  <div class="ci-class-transfer" style="margin-top:1.2em; border-top:1px solid #e0e0e0; padding-top:0.8em;">
+    <h4>&#128230; <%= cmdb_pl ? 'Import / eksport CI tej klasy (Excel)' : 'Import / export of CIs of this class (Excel)' %></h4>
+    <p style="font-size:0.88em; color:#666; margin:0 0 6px 0;">
+      <%= cmdb_pl ? 'Dotyczy wyłącznie CI tej klasy (bez podklas).' : 'Applies to CIs of this class only (no subclasses).' %>
+    </p>
+    <%= link_to (cmdb_pl ? 'Eksportuj do Excela' : 'Export to Excel'),
+                ci_class_transfer_export_path(ci_class_id: ci_class.id), class: 'button', target: '_self' %>
+    <%= link_to (cmdb_pl ? 'Pobierz wzór importu' : 'Download import template'),
+                ci_class_transfer_template_path(ci_class_id: ci_class.id), class: 'button', target: '_self' %>
+    <% if cmdb_can_edit %>
+      <%= link_to (cmdb_pl ? 'Importuj z Excela' : 'Import from Excel'),
+                  ci_class_transfer_import_form_path(ci_class_id: ci_class.id), class: 'button button-positive', target: '_self' %>
+    <% end %>
+  </div>
+<% end %>

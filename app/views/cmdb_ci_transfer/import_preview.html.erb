@@ -1,0 +1,84 @@
+<% html_title(tx('Import preview', 'Podgląd importu')) %>
+<%= stylesheet_link_tag 'cmdb_theme', plugin: 'hrz_cmdb', cache: false %>
+<%= stylesheet_link_tag 'hrz_cmdb', plugin: 'hrz_cmdb', cache: false %>
+<%= stylesheet_link_tag 'cmdb_layout_patch', plugin: 'hrz_cmdb', cache: false %>
+<%= render partial: 'cmdb/cmdb_tabs' %>
+<%
+  errors   = @entries.select { |e| e.errors.any? }
+  valid    = @entries.reject { |e| e.errors.any? }
+  to_apply = valid.count { |e| %w[create update].include?(e.action) }
+  action_label = { 'create' => tx('new', 'nowe'), 'update' => tx('update', 'aktualizacja'), 'unchanged' => tx('no changes', 'bez zmian') }
+%>
+
+<h2><%= tx('Import preview', 'Podgląd importu') %>: <%= @ci_class.to_s %></h2>
+<p><%= tx('File', 'Plik') %>: <strong><%= @filename %></strong></p>
+
+<% @notices.to_a.each do |n| %>
+  <p class="warning"><%= n %></p>
+<% end %>
+
+<div class="box">
+  <ul>
+    <li><%= tx('New CIs', 'Nowe CI') %>: <strong><%= @summary['create'] %></strong></li>
+    <li><%= tx('CIs to update', 'CI do aktualizacji') %>: <strong><%= @summary['update'] %></strong></li>
+    <li><%= tx('Unchanged rows', 'Wiersze bez zmian') %>: <strong><%= @summary['unchanged'] %></strong></li>
+    <li style="<%= 'color:#c00' if errors.any? %>"><%= tx('Rows with errors', 'Wiersze z błędami') %>: <strong><%= errors.size %></strong></li>
+  </ul>
+</div>
+
+<% if errors.any? %>
+  <h3><%= tx('Errors', 'Błędy') %></h3>
+  <table class="list">
+    <thead><tr>
+      <th><%= tx('Row', 'Wiersz') %></th><th><%= tx('Name', 'Nazwa') %></th><th><%= tx('Errors', 'Błędy') %></th>
+    </tr></thead>
+    <tbody>
+      <% errors.first(200).each do |e| %>
+        <tr>
+          <td><%= e.line %></td>
+          <td><%= e.label %></td>
+          <td><% e.errors.each do |m| %><div><%= m %></div><% end %></td>
+        </tr>
+      <% end %>
+    </tbody>
+  </table>
+  <% if errors.size > 200 %>
+    <p><em><%= tx('Only the first 200 errors are shown - download the report for the full list.', 'Pokazano tylko 200 pierwszych błędów - pełna lista w raporcie.') %></em></p>
+  <% end %>
+  <p><%= link_to tx('Download the error report (XLSX)', 'Pobierz raport błędów (XLSX)'),
+                 ci_class_transfer_import_errors_path(ci_class_id: @ci_class.id, token: @token), class: 'icon icon-download' %></p>
+<% end %>
+
+<% if valid.any? %>
+  <h3><%= tx('Valid rows (first 50)', 'Poprawne wiersze (pierwsze 50)') %></h3>
+  <table class="list">
+    <thead><tr>
+      <th><%= tx('Row', 'Wiersz') %></th><th><%= tx('Name', 'Nazwa') %></th>
+      <th><%= tx('Action', 'Akcja') %></th><th><%= tx('Changed fields', 'Zmieniane pola') %></th>
+    </tr></thead>
+    <tbody>
+      <% valid.first(50).each do |e| %>
+        <tr>
+          <td><%= e.line %></td>
+          <td><%= e.label %></td>
+          <td><%= action_label[e.action] || e.action %></td>
+          <td><%= e.changes.join(', ') %></td>
+        </tr>
+      <% end %>
+    </tbody>
+  </table>
+<% end %>
+
+<%= form_tag ci_class_transfer_import_confirm_path(ci_class_id: @ci_class.id) do %>
+  <%= hidden_field_tag :token, @token %>
+  <p style="margin-top:1em">
+    <% if errors.empty? && to_apply > 0 %>
+      <%= button_tag format(tx('Import %d rows', 'Importuj wierszy: %d'), to_apply), type: 'submit', name: 'mode', value: 'import', class: 'button', style: 'background:#2e7d32;color:#fff;border:1px solid #1b5e20;font-weight:bold;padding:4px 14px;cursor:pointer;' %>
+    <% elsif errors.any? && to_apply > 0 %>
+      <%= button_tag format(tx('Import valid rows (%d), skip rows with errors (%d)', 'Importuj poprawne (%d), pomiń błędne (%d)'), to_apply, errors.size), type: 'submit', name: 'mode', value: 'skip', class: 'button', style: 'background:#2e7d32;color:#fff;border:1px solid #1b5e20;font-weight:bold;padding:4px 14px;cursor:pointer;' %>
+    <% else %>
+      <em style="color:#c00"><%= format(tx('Nothing can be saved: no valid rows with changes (rows with errors: %d, unchanged rows: %d).', 'Brak czego zapisać: nie ma poprawnych wierszy ze zmianami (wiersze z błędami: %d, bez zmian: %d).'), errors.size, @summary['unchanged']) %></em>
+    <% end %>
+    <%= button_tag tx('Cancel the whole import', 'Anuluj cały import'), type: 'submit', name: 'mode', value: 'abort', class: 'button' %>
+  </p>
+<% end %>

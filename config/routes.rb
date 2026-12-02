@@ -118,6 +118,16 @@ Rails.application.routes.draw do
   end
 
 
+  # CI import/export (XLSX) per CI class
+  scope '/cmdb/ci_class/:ci_class_id/transfer', as: :ci_class_transfer do
+    get  'export',               to: 'cmdb_ci_transfer#export',         as: :export
+    get  'template',             to: 'cmdb_ci_transfer#template',       as: :template
+    get  'import',               to: 'cmdb_ci_transfer#import_form',    as: :import_form
+    post 'import',               to: 'cmdb_ci_transfer#import_upload',  as: :import_upload
+    post 'import/confirm',       to: 'cmdb_ci_transfer#import_confirm', as: :import_confirm
+    get  'import/errors/:token', to: 'cmdb_ci_transfer#import_errors',  as: :import_errors
+  end
+
   get '/cmdb/ci_custom_fields_partial', to: 'cmdb#ci_custom_fields_partial', as: :ci_custom_fields_partial
 
 end
