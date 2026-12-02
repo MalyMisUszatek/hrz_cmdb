@@ -435,4 +435,81 @@ function cmdbApplyClassColumns(data) {
 }
 setTimeout(cmdbLoadCfColumns, 400);
 setTimeout(cmdbLoadCfColumns, 1500);
+
+// === SORT OPTIONS JS ===
+var cmdbSortCur = '<%= j @query.sort_column.to_s %>';
+function cmdbRefreshSortOptions() {
+  var sel = document.querySelector('[name="hrzcm_query[sort_column]"]');
+  var avail = document.getElementById('available-columns');
+  var chosen = document.getElementById('selected-columns');
+  if (!sel || !avail || !chosen) return;
+  var seen = {};
+  var opts = [{v: '', t: ''}];
+  [chosen, avail].forEach(function(l) {
+    Array.from(l.options).forEach(function(o) {
+      if (o.value === 'relations_out' || o.value === 'relations_in' || seen[o.value]) return;
+      seen[o.value] = true;
+      opts.push({v: o.value, t: o.text});
+    });
+  });
+  if (cmdbSortCur && !seen[cmdbSortCur]) opts.push({v: cmdbSortCur, t: cmdbSortCur});
+  sel.innerHTML = '';
+  opts.forEach(function(x) {
+    var o = document.createElement('option');
+    o.value = x.v; o.text = x.t;
+    if (x.v === cmdbSortCur) o.selected = true;
+    sel.appendChild(o);
+  });
+}
+(function() {
+  var sel = document.querySelector('[name="hrzcm_query[sort_column]"]');
+  if (!sel) return;
+  sel.addEventListener('change', function() { cmdbSortCur = sel.value; });
+  var origMove = cmdbMoveCols;
+  cmdbMoveCols = function(d) { origMove(d); cmdbRefreshSortOptions(); };
+  var origApply = cmdbApplyClassColumns;
+  cmdbApplyClassColumns = function(data) { origApply(data); cmdbRefreshSortOptions(); };
+  cmdbRefreshSortOptions();
+  setTimeout(cmdbRefreshSortOptions, 500);
+  setTimeout(cmdbRefreshSortOptions, 1700);
+})();
+
+// === COLUMN RESET JS ===
+var cmdbLastClass = (typeof cmdbSelectedClassId === 'function') ? cmdbSelectedClassId() : null;
+function cmdbResetColumns() {
+  var avail = document.getElementById('available-columns');
+  var chosen = document.getElementById('selected-columns');
+  if (!avail || !chosen) return;
+  Array.from(chosen.options).forEach(function(o) { avail.appendChild(o); });
+  Array.from(avail.options).forEach(function(o) {
+    if (o.value.indexOf('cf_') === 0) avail.removeChild(o);
+  });
+  if (typeof cmdbSortCur !== 'undefined') cmdbSortCur = '';
+  cmdbLoadCfColumns();
+  if (typeof cmdbRefreshSortOptions === 'function') {
+    cmdbRefreshSortOptions();
+    setTimeout(cmdbRefreshSortOptions, 400);
+  }
+}
+function cmdbCheckClassChange() {
+  var cid = cmdbSelectedClassId() || null;
+  if (cid !== (cmdbLastClass || null)) {
+    cmdbLastClass = cid;
+    cmdbResetColumns();
+  }
+}
+(function() {
+  var tb = document.getElementById('filters-tbody');
+  if (!tb) return;
+  tb.addEventListener('change', function(ev) {
+    var t = ev.target;
+    if (!t || !t.classList) return;
+    if (t.classList.contains('filter-val') || t.classList.contains('filter-field') || t.classList.contains('filter-op')) {
+      cmdbCheckClassChange();
+    }
+  });
+  tb.addEventListener('click', function() { setTimeout(cmdbCheckClassChange, 120); });
+  var addSel = document.getElementById('add-filter-field');
+  if (addSel) addSel.addEventListener('change', function() { setTimeout(cmdbCheckClassChange, 400); });
+})();
 </script>
