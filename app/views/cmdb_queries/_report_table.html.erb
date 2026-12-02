@@ -1,0 +1,41 @@
+<% heads, rows, root_cols, meta = rep
+   n_root = root_cols.size %>
+<table class="list cmdb-results-table cmdb-report-table">
+  <thead>
+    <tr>
+      <% heads.each_with_index do |head, i| %>
+        <th>
+          <% if sort_url && i < n_root %>
+            <% col = root_cols[i]
+               new_dir = (params[:sort] == col && params[:direction] == 'asc') ? 'desc' : 'asc'
+               icon = params[:sort] == col ? (new_dir == 'desc' ? ' ▲' : ' ▼') : '' %>
+            <%= link_to("#{h(head)}#{icon}".html_safe, sort_url.call(col, new_dir)) %>
+          <% else %>
+            <%= head %>
+          <% end %>
+        </th>
+      <% end %>
+    </tr>
+  </thead>
+  <tbody>
+    <% prev = nil %>
+    <% rows.each_with_index do |row, ri| %>
+      <% m = meta[ri]
+         repeat = (m[:ci_id] == prev)
+         prev = m[:ci_id] %>
+      <tr>
+        <% row.each_with_index do |val, k| %>
+          <td<%= ' style="color:#aaa"'.html_safe if repeat && k < n_root %>>
+            <% if k == 0 %>
+              <%= link_to val.to_s, "/cmdb/ci/#{m[:ci_id]}" %>
+            <% elsif m[:rel_id] && k == n_root + 4 %>
+              <%= link_to val.to_s, "/cmdb/ci/#{m[:rel_id]}" %>
+            <% else %>
+              <%= val %>
+            <% end %>
+          </td>
+        <% end %>
+      </tr>
+    <% end %>
+  </tbody>
+</table>

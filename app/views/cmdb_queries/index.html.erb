@@ -35,7 +35,7 @@
                     class: 'icon-only', title: l(:button_edit) %>
               <% end %>
               <%= link_to 'CSV',
-                  results_cmdb_query_path(@active_query, format: :csv),
+                  results_cmdb_query_path(@active_query, format: :csv, report: (HrzcmReportBuilder.report_mode?(@active_query) ? 1 : nil)),
                   class: 'icon icon-download cmdb-csv-btn', title: 'Export CSV' %>
             <% end %>
             <%= link_to sprite_icon('add'), new_cmdb_query_path,
@@ -79,14 +79,21 @@
             &mdash; <%= "#{@entry_count} wyników" %>
             &nbsp;|&nbsp;
             <%= link_to 'Export CSV',
-                results_cmdb_query_path(@active_query, format: :csv,
+                results_cmdb_query_path(@active_query, format: :csv, report: (HrzcmReportBuilder.report_mode?(@active_query) ? 1 : nil),
                                         sort: params[:sort], direction: params[:direction]),
                 class: 'icon icon-download', id: 'cmdb-export-csv-link' %>
             <% if @active_query.description.present? %>
               <span class="cmdb-query-desc"> &mdash; <%= @active_query.description %></span>
             <% end %>
           </div>
-          <% if @entries&.any? %>
+          <% rep = (@entries&.any? && HrzcmReportBuilder.report_mode?(@active_query)) ? HrzcmReportBuilder.for_view(@active_query, @entries, cell: method(:format_query_result_value), label: method(:query_column_label)) : nil %>
+          <% if rep %>
+            <p class="cmdb-rep-note" style="margin:4px 0;color:#666;font-size:0.9em"><%= I18n.locale.to_s == 'pl' ? 'Widok raportu: relacje i zgłoszenia rozwinięte; paginacja liczy CI.' : 'Report view: relations and issues expanded; pagination counts CIs.' %></p>
+            <%= render partial: 'cmdb_queries/report_table', locals: { rep: rep, sort_url: ->(col, dir) { cmdb_queries_path(query_id: @active_query.id, sort: col, direction: dir, page: 1) } } %>
+            <div class="pagination">
+              <%= pagination_links_full @entry_pages, @entry_count, per_page_links: true %>
+            </div>
+          <% elsif @entries&.any? %>
             <table class="list cmdb-results-table">
               <thead>
                 <tr>

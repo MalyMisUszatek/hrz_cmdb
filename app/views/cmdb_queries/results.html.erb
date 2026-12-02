@@ -4,7 +4,7 @@
   <% if @query.user_id == User.current.id || User.current.admin? %>
     <%= link_to l(:button_edit), edit_cmdb_query_path(@query), class: 'icon icon-edit' %>
   <% end %>
-  <%= link_to 'Export CSV', results_cmdb_query_path(@query, format: :csv), class: 'icon icon-export' %>
+  <%= link_to 'Export CSV', results_cmdb_query_path(@query, format: :csv, report: (HrzcmReportBuilder.report_mode?(@query) ? 1 : nil)), class: 'icon icon-export' %>
   <%= link_to l('hrz_cmdb.queries.all_queries'), cmdb_queries_path, class: 'icon icon-list' %>
 </div>
 
@@ -15,7 +15,14 @@
 <p><strong><%= l("hrz_cmdb.queries.entity_#{@query.entity_type}") %></strong>
    &mdash; <%= l('hrz_cmdb.queries.results_count', count: @entry_count) %></p>
 
-<% if @entries.any? %>
+<% rep = (@entries.any? && HrzcmReportBuilder.report_mode?(@query)) ? HrzcmReportBuilder.for_view(@query, @entries, cell: method(:format_query_result_value), label: method(:query_column_label)) : nil %>
+<% if rep %>
+  <p class="cmdb-rep-note" style="margin:4px 0;color:#666;font-size:0.9em"><%= I18n.locale.to_s == 'pl' ? 'Widok raportu: relacje i zgłoszenia rozwinięte; paginacja liczy CI.' : 'Report view: relations and issues expanded; pagination counts CIs.' %></p>
+  <%= render partial: 'cmdb_queries/report_table', locals: { rep: rep, sort_url: ->(col, dir) { results_cmdb_query_path(@query, sort: col, direction: dir, page: 1) } } %>
+  <div class="pagination">
+    <%= pagination_links_full @entry_pages, @entry_count, per_page_links: true %>
+  </div>
+<% elsif @entries.any? %>
   <table class="list">
     <thead>
       <tr>
@@ -56,4 +63,8 @@
   </div>
 <% else %>
   <p class="nodata"><%= l('hrz_cmdb.queries.no_results') %></p>
+<% end %>
+
+<% if @query.entity_type == 'ci' %>
+<p class="cmdb-report-link"><%= link_to((I18n.locale.to_s == 'pl' ? 'Raport CSV (relacje, zgłoszenia)' : 'CSV report (relations, issues)'), results_cmdb_query_path(@query, format: :csv, report: 1), class: 'icon icon-download') %></p>
 <% end %>

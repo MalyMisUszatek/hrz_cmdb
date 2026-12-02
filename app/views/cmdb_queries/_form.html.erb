@@ -155,6 +155,42 @@
              [[l('hrz_cmdb.queries.sort_asc'),'asc'],[l('hrz_cmdb.queries.sort_desc'),'desc']] %></p>
     </div>
   </fieldset>
+  <% rl = ->(en, pl) { I18n.locale.to_s == 'pl' ? pl : en }
+     ro = HrzcmReportBuilder.normalize(@query.report_options_data) %>
+  <fieldset id="report-fieldset">
+    <legend><%= rl.call('CSV report (relations, issues)', 'Raport CSV (relacje, zgłoszenia)') %></legend>
+    <%= f.hidden_field :report_options, id: 'hidden_report_options' %>
+    <div class="box tabular">
+      <p><label><%= rl.call('Relation depth', 'Głębokość relacji') %></label>
+        <select id="rep-depth">
+          <% (0..HrzcmReportBuilder::MAX_DEPTH).each do |d| %>
+            <option value="<%= d %>" <%= 'selected' if ro['depth'] == d %>><%= d == 0 ? rl.call('0 - no relations', '0 - bez relacji') : d %></option>
+          <% end %>
+        </select></p>
+      <p><label><%= rl.call('Direction', 'Kierunek') %></label>
+        <select id="rep-direction">
+          <% [['both', rl.call('both', 'oba')], ['out', rl.call('outgoing', 'wychodzące')], ['in', rl.call('incoming', 'przychodzące')]].each do |v, l| %>
+            <option value="<%= v %>" <%= 'selected' if ro['direction'] == v %>><%= l %></option>
+          <% end %>
+        </select></p>
+      <p><label><%= rl.call('Relation types', 'Typy relacji') %></label>
+        <% HrzcmCiRelation::RELATION_TYPES.each do |rt| %>
+          <label style="float:none;display:inline-block;width:auto;margin:0 12px 0 0;text-align:left;font-weight:normal;white-space:nowrap"><input type="checkbox" class="rep-type" value="<%= rt %>" <%= 'checked' if ro['relation_types'].include?(rt) %>> <%= I18n.t("hrz_cmdb.ci_relations.types.#{rt}", default: rt) %></label>
+        <% end %>
+        <em style="color:#888"><%= rl.call('(none checked = all)', '(brak zaznaczenia = wszystkie)') %></em></p>
+      <p><label><%= rl.call('Issues', 'Zgłoszenia') %></label>
+        <select id="rep-issues">
+          <% [['none', rl.call('none', 'brak')], ['link', rl.call('CI links', 'powiązania CI')], ['cf', rl.call('issue_ref fields', 'pola issue_ref')], ['both', rl.call('both', 'oba')]].each do |v, l| %>
+            <option value="<%= v %>" <%= 'selected' if ro['issues'] == v %>><%= l %></option>
+          <% end %>
+        </select></p>
+      <p><label><%= rl.call('Issue format', 'Format zgłoszenia') %></label>
+        <select id="rep-issue-format">
+          <option value="split"  <%= 'selected' if ro['issue_format'] == 'split' %>><%= rl.call('3 columns (number, subject, assignee)', '3 kolumny (numer, temat, osoba)') %></option>
+          <option value="single" <%= 'selected' if ro['issue_format'] == 'single' %>><%= rl.call('1 combined column', '1 kolumna złożona') %></option>
+        </select></p>
+    </div>
+  </fieldset>
   <fieldset id="preview-fieldset">
     <legend>Podglad wynikow</legend>
     <p style="margin:4px 0">
@@ -309,7 +345,7 @@ function cmdbDoPreview() {
   var spin = document.getElementById('cmdb-preview-spinner');
   area.innerHTML = ''; if(spin) spin.style.display='inline';
   $.ajax({ url:'/cmdb_queries/preview', type:'POST',
-    data:{ hrzcm_query:{ entity_type:et, filters:JSON.stringify(filters), columns:JSON.stringify(cols),
+    data:{ hrzcm_query:{ entity_type:et, filters:JSON.stringify(filters), columns:JSON.stringify(cols), report_options:(typeof cmdbReportOptionsJson==='function'?cmdbReportOptionsJson():''),
       sort_column:sc?sc.value:'', sort_direction:sd?sd.value:'asc'}, authenticity_token:token },
     success:function(html){ area.innerHTML=html; if(spin)spin.style.display='none'; },
     error:function(xhr){ area.innerHTML=xhr.responseText||'<p class=\"error\">Blad podgladu.</p>'; if(spin)spin.style.display='none'; }
@@ -515,4 +551,24 @@ function cmdbCheckClassChange() {
   var addSel = document.getElementById('add-filter-field');
   if (addSel) addSel.addEventListener('change', function() { setTimeout(cmdbCheckClassChange, 400); });
 })();
+
+// === REPORT OPTIONS JS ===
+document.getElementById('cmdb-query-form').addEventListener('submit', function() {
+  var g = function(id) { var e = document.getElementById(id); return e ? e.value : ''; };
+  var types = Array.from(document.querySelectorAll('.rep-type:checked')).map(function(x) { return x.value; });
+  document.getElementById('hidden_report_options').value = JSON.stringify({
+    depth: parseInt(g('rep-depth'), 10) || 0, direction: g('rep-direction'), relation_types: types,
+    issues: g('rep-issues'), issue_format: g('rep-issue-format')
+  });
+});
+
+// === REPORT PREVIEW JS ===
+function cmdbReportOptionsJson() {
+  var g = function(id) { var e = document.getElementById(id); return e ? e.value : ''; };
+  var types = Array.from(document.querySelectorAll('.rep-type:checked')).map(function(x) { return x.value; });
+  return JSON.stringify({
+    depth: parseInt(g('rep-depth'), 10) || 0, direction: g('rep-direction'), relation_types: types,
+    issues: g('rep-issues'), issue_format: g('rep-issue-format')
+  });
+}
 </script>

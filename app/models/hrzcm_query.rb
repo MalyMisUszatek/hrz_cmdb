@@ -94,6 +94,14 @@ class HrzcmQuery < ActiveRecord::Base
     is_public? && self.class.user_in_shared_group?(user)
   end
 
+  def report_options_data
+    return {} if report_options.blank?
+    d = JSON.parse(report_options)
+    d.is_a?(Hash) ? d : {}
+  rescue JSON::ParserError
+    {}
+  end
+
   def filters_data
     return [] if filters.blank?
     data = filters.is_a?(String) ? JSON.parse(filters) : filters

@@ -80,7 +80,7 @@ class CmdbQueriesController < ApplicationController
 
     respond_to do |format|
       format.html
-      format.csv { send_query_csv(scope) }
+      format.csv { (params[:report].present? && @query.entity_type == 'ci') ? send_report_csv(scope) : send_query_csv(scope) }
     end
   end
 
@@ -139,7 +139,7 @@ class CmdbQueriesController < ApplicationController
   def query_params_for_preview
     params.require(:hrzcm_query).permit(
       :name, :description, :is_public, :entity_type,
-      :sort_column, :sort_direction, :filters, :columns
+      :sort_column, :sort_direction, :filters, :columns, :report_options
     )
   end
 
@@ -160,7 +160,7 @@ class CmdbQueriesController < ApplicationController
   def query_params
     params.require(:hrzcm_query).permit(
       :name, :description, :is_public, :entity_type,
-      :sort_column, :sort_direction, :filters, :columns
+      :sort_column, :sort_direction, :filters, :columns, :report_options
     )
   end
 
@@ -182,6 +182,28 @@ class CmdbQueriesController < ApplicationController
       filename: "cmdb_#{@query.entity_type}_#{Date.today}.csv",
       type: 'text/csv; charset=utf-8',
       disposition: 'attachment'
+  end
+
+  def send_report_csv(scope)
+    req  = params.slice(:depth, :direction, :issues, :issue_format, :relation_types)
+                 .permit(:depth, :direction, :issues, :issue_format, relation_types: []).to_h
+    opts = HrzcmReportBuilder.normalize(@query.report_options_data.merge(req))
+    headers, rows = HrzcmReportBuilder.new(
+      @query, scope, opts,
+      cell:  method(:format_query_cell),
+      label: ->(c) { (query_column_label(c) rescue c) }
+    ).build
+    csv_str = CSV.generate(encoding: 'UTF-8') do |csv|
+      csv << headers
+      rows.each { |r| csv << r }
+    end
+    send_data "\xEF\xBB\xBF" + csv_str,
+      filename: "cmdb_report_#{@query.entity_type}_#{Date.today}.csv",
+      type: 'text/csv; charset=utf-8',
+      disposition: 'attachment'
+  rescue HrzcmReportBuilder::TooManyRows
+    flash[:error] = (I18n.locale.to_s == 'pl' ? "Raport przekracza #{HrzcmReportBuilder::MAX_ROWS} wierszy - zmniejsz glebokosc lub dodaj filtry." : "Report exceeds #{HrzcmReportBuilder::MAX_ROWS} rows - reduce depth or add filters.")
+    redirect_to results_cmdb_query_path(@query)
   end
 
   def format_query_cell(record, column)

@@ -1,4 +1,10 @@
-<% if entries.any? %>
+<% rep = (entries.any? && HrzcmReportBuilder.report_mode?(query)) ? HrzcmReportBuilder.for_view(query, entries, cell: method(:format_query_result_value), label: method(:query_column_label)) : nil %>
+<% if rep %>
+  <p class="cmdb-preview-meta" style="margin:4px 0;font-size:0.9em;color:#555">
+    <%= I18n.locale.to_s == 'pl' ? "Podglad raportu - #{entry_count} CI lacznie (pokazuje pierwsze 10 CI)" : "Report preview - #{entry_count} CIs total (first 10 CIs shown)" %>
+  </p>
+  <%= render partial: 'cmdb_queries/report_table', locals: { rep: rep, sort_url: nil } %>
+<% elsif entries.any? %>
   <p class="cmdb-preview-meta" style="margin:4px 0;font-size:0.9em;color:#555">
     Podglad &mdash; <%= entry_count %> rekordow lacznie
     <% if entry_count > 10 %>(pokazuje pierwsze 10)<% end %>
