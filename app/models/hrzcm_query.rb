@@ -73,6 +73,27 @@ class HrzcmQuery < ActiveRecord::Base
     end
   end
 
+  SHARED_GROUP_NAME = 'Kwerendy-IT'.freeze
+
+  def self.shared_group
+    Group.named(SHARED_GROUP_NAME).first
+  end
+
+  def self.user_in_shared_group?(user)
+    return true if user.admin?
+    g = shared_group
+    !!(g && user.groups.include?(g))
+  end
+
+  def self.visible_public_for(user)
+    user_in_shared_group?(user) ? where(is_public: true) : none
+  end
+
+  def visible_to?(user)
+    return true if user.admin? || user_id == user.id
+    is_public? && self.class.user_in_shared_group?(user)
+  end
+
   def filters_data
     return [] if filters.blank?
     data = filters.is_a?(String) ? JSON.parse(filters) : filters

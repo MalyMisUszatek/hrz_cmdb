@@ -39,8 +39,11 @@
         <strong><%= l("hrz_cmdb.queries.entity_#{@query.entity_type}") %></strong>
       <% end %>
     </p>
-    <p><%= f.label :is_public, l('hrz_cmdb.queries.is_public') %>
-       <%= f.check_box :is_public %></p>
+    <p><%= f.label :is_public, (I18n.locale.to_s == 'pl' ? 'Udostępnij grupie "Kwerendy-IT"' : 'Share with group "Kwerendy-IT"') %>
+       <%= f.check_box :is_public %>
+       <% unless HrzcmQuery.shared_group %>
+         <em style="color:#c00"><%= (I18n.locale.to_s == 'pl' ? 'Nie znaleziono grupy "Kwerendy-IT" - kwerendę zobaczysz tylko Ty i administratorzy.' : 'Group "Kwerendy-IT" not found - only you and admins will see this query.') %></em>
+       <% end %></p>
   </div>
 
   <fieldset id="filters-fieldset">

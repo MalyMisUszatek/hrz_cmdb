@@ -8,20 +8,20 @@ class CmdbQueriesController < ApplicationController
   before_action :find_query, only: [:show, :edit, :update, :destroy, :results]
 
   def index
-    @public_queries = HrzcmQuery.where(is_public: true).order(:name)
+    @public_queries = HrzcmQuery.visible_public_for(User.current).order(:name)
     @my_queries     = HrzcmQuery.where(user_id: User.current.id, is_public: false).order(:name)
 
     if params[:query_id].present?
       begin
         @active_query = HrzcmQuery.find(params[:query_id])
-        unless @active_query.is_public? || @active_query.user_id == User.current.id || User.current.admin?
+        unless @active_query.visible_to?(User.current)
           @active_query = nil
         end
       rescue ActiveRecord::RecordNotFound
         @active_query = nil
       end
     else
-      @active_query = HrzcmQuery.find_by(is_public: true, name: 'Wszystkie elementy CMDB') ||
+      @active_query = @public_queries.find_by(name: 'Wszystkie elementy CMDB') ||
                       @public_queries.first
     end
 
@@ -146,7 +146,11 @@ class CmdbQueriesController < ApplicationController
 
   def find_query
     @query = HrzcmQuery.find(params[:id])
-    unless @query.is_public? || @query.user_id == User.current.id || User.current.admin?
+    if %w[edit update destroy].include?(action_name) &&
+       !(@query.user_id == User.current.id || User.current.admin?)
+      return deny_access
+    end
+    unless @query.visible_to?(User.current)
       deny_access
     end
   rescue ActiveRecord::RecordNotFound
