@@ -12,7 +12,7 @@ class HrzcmQuery < ActiveRecord::Base
   before_update { self.updated_on = Time.now }
 
   ENTITY_TYPES   = %w[ci location ci_class lifecycle_status].freeze
-  RELATION_TYPES = %w[connected_to contains installed_on runs_on virtualizes].freeze
+  RELATION_TYPES = HrzcmCiRelation::RELATION_TYPES
   CF_PREFIX      = 'cf_'.freeze
 
   AVAILABLE_COLUMNS = {

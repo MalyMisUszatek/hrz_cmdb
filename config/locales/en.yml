@@ -273,6 +273,8 @@ en:
         virtualizes: Virtualizes
         is_virtualized_by: Is virtualized by
         backs_up: Backs up
+        is_contained_in: Is contained in
+        has_running: Hosts running
       errors:
         ci_not_found: CI not found
         relation_not_found: Relation not found

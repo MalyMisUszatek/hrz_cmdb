@@ -276,6 +276,7 @@ pl:
         virtualizes: Wirtualizuje
         is_virtualized_by: Jest wirtualizowane przez
         backs_up: Archiwizuje
+        is_contained_in: Jest zawarte w
         replaced_by: Zastąpiony przez
       replace:
         title: Podmień CI (przenieś wszystkie relacje)

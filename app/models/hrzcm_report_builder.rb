@@ -88,8 +88,9 @@ class HrzcmReportBuilder
     @pl ? pl : en
   end
 
-  def rel_label(type)
-    I18n.t("hrz_cmdb.ci_relations.types.#{type}", default: type)
+  def rel_label(type, dir = 'out')
+    key = dir == 'in' ? (HrzcmCiRelation.new(relation_type: type).inverse_type || type) : type
+    I18n.t("hrz_cmdb.ci_relations.types.#{key}", default: key)
   end
 
   def ci_name(ci)
@@ -127,8 +128,8 @@ class HrzcmReportBuilder
       next if visited.include?(other_id)
       other = ci_obj(other_id)
       next unless other
-      lt    = rel_label(type)
-      arrow = dir == 'out' ? "-[#{lt}]->" : "<-[#{lt}]-"
+      lt    = rel_label(type, dir)
+      arrow = "-[#{lt}]->"
       path  = "#{path_str} #{arrow} #{ci_name(other)}"
       acc << [level + 1, lt, (dir == 'out' ? tx('outgoing', 'wychodząca') : tx('incoming', 'przychodząca')), path, other]
       @walk_count += 1

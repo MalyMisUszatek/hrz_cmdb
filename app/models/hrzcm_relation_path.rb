@@ -2,7 +2,7 @@
 class HrzcmRelationPath
   MAX_DEPTH = 6
 
-  RELATION_TYPES = %w[connected_to contains installed_on runs_on virtualizes].freeze
+  RELATION_TYPES = HrzcmCiRelation::RELATION_TYPES
   DIRECTIONS     = %w[out in both].freeze
 
   attr_reader :ci_class_id, :relation_types, :max_depth, :direction, :exclude_ci_ids

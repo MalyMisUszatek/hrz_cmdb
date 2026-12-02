@@ -79,7 +79,7 @@
                   <option value="any"  <%= 'selected' if f_row['value']=='any'  %>>— dowolna relacja —</option>
                   <option value="none" <%= 'selected' if f_row['value']=='none' %>>— brak relacji —</option>
                   <% HrzcmQuery::RELATION_TYPES.each do |rt| %>
-                    <option value="<%= rt %>" <%= 'selected' if f_row['value']==rt %>><%= rt %></option>
+                    <option value="<%= rt %>" <%= 'selected' if f_row['value']==rt %>><%= I18n.t("hrz_cmdb.ci_relations.types.#{rt}", default: rt) %></option>
                   <% end %>
                 </select>
               <% else %>
@@ -214,9 +214,7 @@ var cmdbTextOps  = [['zawiera (~)','~'],['nie zawiera (!~)','!~'],['równa się 
 var cmdbFkOps    = [['równa się (=)','='],['nie równa się (!=)','!=']];
 var cmdbDateOps  = [['=','='],['>=','>='],['<=','<='],['między','between']];
 var cmdbRelOps   = [['ma relację typu (=)','=']];
-var cmdbRelTypes = [{v:'any',l:'— dowolna relacja —'},{v:'none',l:'— brak relacji —'},
-  {v:'connected_to',l:'connected_to'},{v:'contains',l:'contains'},
-  {v:'installed_on',l:'installed_on'},{v:'runs_on',l:'runs_on'},{v:'virtualizes',l:'virtualizes'}];
+var cmdbRelTypes = [{v:'any',l:'— dowolna relacja —'},{v:'none',l:'— brak relacji —'}].concat(<%= HrzcmQuery::RELATION_TYPES.map { |rt| { v: rt, l: I18n.t("hrz_cmdb.ci_relations.types.#{rt}", default: rt) } }.to_json.html_safe %>);
 var cmdbFkUrl = '<%= cmdb_fk_options_path %>';
 var cmdbFkCache = {};
 
